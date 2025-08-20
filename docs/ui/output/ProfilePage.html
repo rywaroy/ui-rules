@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>个人信息页</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'primary': '#FF6B35',
+                        'secondary': '#FFE5DC',
+                        'accent': '#FF4500',
+                        'background': '#FFFFFF',
+                        'text-primary': '#333333',
+                        'success': '#4CAF50',
+                        'warning': '#FF9800',
+                        'error': '#F44336',
+                        'light-gray': '#F5F5F5',
+                        'medium-gray': '#999999',
+                        'dark-gray': '#666666'
+                    },
+                    boxShadow: {
+                        'card': '0 2px 8px rgba(0,0,0,0.1)',
+                        'button-hover': '0 4px 12px rgba(255,107,53,0.3)',
+                        'modal': '0 8px 32px rgba(0,0,0,0.15)'
+                    },
+                    fontFamily: {
+                        'system': ['-apple-system', 'BlinkMacSystemFont', 'PingFang SC', 'Helvetica Neue', 'sans-serif'],
+                        'mono': ['SF Mono', 'Monaco', 'Consolas', 'monospace']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* 自定义渐变和动画效果 */
+        .gradient-primary {
+            background: linear-gradient(135deg, #FF6B35 0%, #FF4500 100%);
+        }
+        
+        .avatar-upload-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.25s cubic-bezier(0.4, 0.0, 0.2, 1);
+        }
+        
+        .avatar-container:hover .avatar-upload-overlay {
+            opacity: 1;
+        }
+        
+        .form-field-group {
+            transition: all 0.25s cubic-bezier(0.4, 0.0, 0.2, 1);
+        }
+        
+        .btn-scale-effect:active {
+            transform: scale(0.95);
+        }
+        
+        .input-focus-ring:focus {
+            box-shadow: 0 0 0 3px rgba(255, 107, 53, 0.1);
+        }
+
+        /* 模态框背景遮罩 */
+        .modal-backdrop {
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+        }
+        
+        /* 加载状态动画 */
+        .loading-spinner {
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        
+        /* 成功反馈动画 */
+        .success-bounce {
+            animation: bounce 0.4s ease-in-out;
+        }
+        
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-10px); }
+            60% { transform: translateY(-5px); }
+        }
+    </style>
+</head>
+<body class="bg-light-gray font-system">
+    <!-- 页面容器 -->
+    <div class="min-h-screen bg-light-gray">
+        <!-- 顶部状态栏占位 -->
+        <div class="h-11 bg-background"></div>
+        
+        <!-- 主内容区域 -->
+        <main class="pb-20">
+            <!-- 头像区域 -->
+            <section class="bg-background mx-4 mt-4 rounded-xl shadow-card p-8">
+                <div class="flex flex-col items-center">
+                    <!-- 用户头像 -->
+                    <div class="avatar-container relative mb-4">
+                        <div class="w-24 h-24 rounded-full bg-secondary border-4 border-primary overflow-hidden">
+                            <!-- 占位头像 -->
+                            <div class="w-full h-full bg-gradient-to-br from-primary to-accent flex items-center justify-center">
+                                <svg class="w-12 h-12 text-white" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"></path>
+                                </svg>
+                            </div>
+                        </div>
+                        <!-- 头像编辑覆盖层 -->
+                        <div class="avatar-upload-overlay cursor-pointer">
+                            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                            </svg>
+                        </div>
+                    </div>
+                    <p class="text-sm text-medium-gray">点击更换头像</p>
+                </div>
+            </section>
+
+            <!-- 个人信息表单区域 -->
+            <section class="bg-background mx-4 mt-4 rounded-xl shadow-card p-5">
+                <form class="space-y-5">
+                    <!-- 昵称输入 -->
+                    <div class="form-field-group">
+                        <label class="block text-sm font-medium text-text-primary mb-2">
+                            昵称 <span class="text-error">*</span>
+                        </label>
+                        <input 
+                            type="text" 
+                            placeholder="请输入昵称" 
+                            maxlength="15"
+                            class="w-full px-4 py-3 border border-gray-200 rounded-md focus:outline-none focus:border-primary input-focus-ring transition-all duration-250 text-text-primary placeholder-medium-gray"
+                            value="健身达人"
+                        >
+                        <p class="text-xs text-medium-gray mt-1">2-15个字符</p>
+                    </div>
+
+                    <!-- 性别选择 -->
+                    <div class="form-field-group">
+                        <label class="block text-sm font-medium text-text-primary mb-3">性别</label>
+                        <div class="flex space-x-4">
+                            <label class="flex items-center cursor-pointer">
+                                <input type="radio" name="gender" value="男" class="sr-only">
+                                <div class="w-5 h-5 border-2 border-primary rounded-full flex items-center justify-center mr-2">
+                                    <div class="w-2.5 h-2.5 bg-primary rounded-full opacity-0 transition-opacity duration-200"></div>
+                                </div>
+                                <span class="text-text-primary">男</span>
+                            </label>
+                            <label class="flex items-center cursor-pointer">
+                                <input type="radio" name="gender" value="女" class="sr-only" checked>
+                                <div class="w-5 h-5 border-2 border-primary rounded-full flex items-center justify-center mr-2">
+                                    <div class="w-2.5 h-2.5 bg-primary rounded-full transition-opacity duration-200"></div>
+                                </div>
+                                <span class="text-text-primary">女</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- 身高输入 -->
+                    <div class="form-field-group">
+                        <label class="block text-sm font-medium text-text-primary mb-2">身高 (cm)</label>
+                        <div class="relative">
+                            <input 
+                                type="number" 
+                                placeholder="请输入身高" 
+                                min="100" 
+                                max="250"
+                                class="w-full px-4 py-3 border border-gray-200 rounded-md focus:outline-none focus:border-primary input-focus-ring transition-all duration-250 text-text-primary placeholder-medium-gray pr-12"
+                                value="165"
+                            >
+                            <span class="absolute right-4 top-1/2 transform -translate-y-1/2 text-medium-gray text-sm">cm</span>
+                        </div>
+                    </div>
+
+                    <!-- 体重输入 -->
+                    <div class="form-field-group">
+                        <label class="block text-sm font-medium text-text-primary mb-2">体重 (kg)</label>
+                        <div class="relative">
+                            <input 
+                                type="number" 
+                                placeholder="请输入体重" 
+                                min="30" 
+                                max="200"
+                                class="w-full px-4 py-3 border border-gray-200 rounded-md focus:outline-none focus:border-primary input-focus-ring transition-all duration-250 text-text-primary placeholder-medium-gray pr-12"
+                                value="55"
+                            >
+                            <span class="absolute right-4 top-1/2 transform -translate-y-1/2 text-medium-gray text-sm">kg</span>
+                        </div>
+                    </div>
+                </form>
+            </section>
+
+            <!-- 操作按钮区域 -->
+            <section class="mx-4 mt-6 space-y-4">
+                <!-- 保存按钮 -->
+                <button 
+                    type="button" 
+                    class="w-full py-4 gradient-primary text-white font-medium rounded-lg shadow-lg hover:shadow-button-hover transition-all duration-250 btn-scale-effect flex items-center justify-center space-x-2"
+                >
+                    <span>保存</span>
+                </button>
+
+                <!-- 退出登录按钮 -->
+                <button 
+                    type="button" 
+                    class="w-full py-4 border-2 border-error text-error font-medium rounded-lg hover:bg-error hover:text-white transition-all duration-250 btn-scale-effect"
+                    onclick="showLogoutConfirm()"
+                >
+                    退出登录
+                </button>
+            </section>
+        </main>
+
+        <!-- 底部导航栏 -->
+        <nav class="fixed bottom-0 left-0 right-0 bg-background border-t border-gray-200 h-16">
+            <div class="flex items-center justify-around h-full px-4">
+                <!-- 首页 -->
+                <a href="#" class="flex flex-col items-center justify-center space-y-1 text-medium-gray hover:text-primary transition-colors duration-200">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
+                    </svg>
+                    <span class="text-xs">首页</span>
+                </a>
+                
+                <!-- 历史记录 -->
+                <a href="#" class="flex flex-col items-center justify-center space-y-1 text-medium-gray hover:text-primary transition-colors duration-200">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    <span class="text-xs">历史</span>
+                </a>
+                
+                <!-- 统计 -->
+                <a href="#" class="flex flex-col items-center justify-center space-y-1 text-medium-gray hover:text-primary transition-colors duration-200">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                    </svg>
+                    <span class="text-xs">统计</span>
+                </a>
+                
+                <!-- 个人中心 - 当前页面，高亮显示 -->
+                <a href="#" class="flex flex-col items-center justify-center space-y-1 text-primary transform scale-110 transition-all duration-200">
+                    <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"></path>
+                    </svg>
+                    <span class="text-xs font-medium">个人</span>
+                </a>
+            </div>
+        </nav>
+    </div>
+
+    <!-- 退出登录确认对话框 (隐藏状态) -->
+    <div id="logoutModal" class="fixed inset-0 modal-backdrop flex items-center justify-center p-4 hidden">
+        <div class="bg-background rounded-2xl shadow-modal max-w-sm w-full p-6">
+            <div class="text-center">
+                <div class="w-16 h-16 mx-auto mb-4 bg-error/10 rounded-full flex items-center justify-center">
+                    <svg class="w-8 h-8 text-error" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L5.082 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
+                    </svg>
+                </div>
+                <h3 class="text-lg font-semibold text-text-primary mb-2">确认退出</h3>
+                <p class="text-medium-gray mb-6">确定要退出登录吗？</p>
+                <div class="flex space-x-3">
+                    <button 
+                        type="button" 
+                        class="flex-1 py-3 px-4 border border-gray-200 text-text-primary rounded-lg hover:bg-gray-50 transition-colors duration-200"
+                        onclick="hideLogoutConfirm()"
+                    >
+                        取消
+                    </button>
+                    <button 
+                        type="button" 
+                        class="flex-1 py-3 px-4 bg-error text-white rounded-lg hover:bg-red-600 transition-colors duration-200"
+                        onclick="confirmLogout()"
+                    >
+                        确定退出
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 仅用于视觉展示的简单交互逻辑
+        function showLogoutConfirm() {
+            document.getElementById('logoutModal').classList.remove('hidden');
+        }
+        
+        function hideLogoutConfirm() {
+            document.getElementById('logoutModal').classList.add('hidden');
+        }
+        
+        function confirmLogout() {
+            // 在实际应用中，这里会执行登出逻辑
+            alert('退出登录功能演示');
+            hideLogoutConfirm();
+        }
+
+        // 单选按钮交互
+        document.addEventListener('DOMContentLoaded', function() {
+            const radioInputs = document.querySelectorAll('input[type="radio"]');
+            radioInputs.forEach(input => {
+                input.addEventListener('change', function() {
+                    // 重置所有同组单选按钮的视觉状态
+                    const groupName = this.name;
+                    document.querySelectorAll(`input[name="${groupName}"]`).forEach(radio => {
+                        const dot = radio.parentElement.querySelector('div div');
+                        if (radio.checked) {
+                            dot.style.opacity = '1';
+                        } else {
+                            dot.style.opacity = '0';
+                        }
+                    });
+                });
+            });
+
+            // 初始化单选按钮状态
+            radioInputs.forEach(input => {
+                if (input.checked) {
+                    const dot = input.parentElement.querySelector('div div');
+                    dot.style.opacity = '1';
+                }
+            });
+        });
+
+        // 表单变化检测
+        document.addEventListener('DOMContentLoaded', function() {
+            const formInputs = document.querySelectorAll('input');
+            const saveButton = document.querySelector('.gradient-primary');
+            
+            formInputs.forEach(input => {
+                input.addEventListener('input', function() {
+                    // 标记表单已修改 - 这里可以添加更多视觉反馈
+                    saveButton.classList.add('shadow-button-hover');
+                });
+            });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>打卡详情页</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'primary': '#FF6B35',
+                        'secondary': '#FFE5DC',
+                        'accent': '#FF4500',
+                        'background': '#FFFFFF',
+                        'text-primary': '#333333',
+                        'text-secondary': '#666666',
+                        'text-light': '#999999',
+                        'success': '#4CAF50',
+                        'warning': '#FF9800',
+                        'error': '#F44336',
+                        'light-gray': '#F5F5F5',
+                        'medium-gray': '#999999',
+                        'dark-gray': '#666666'
+                    },
+                    fontFamily: {
+                        'system': ['-apple-system', 'BlinkMacSystemFont', 'PingFang SC', 'Helvetica Neue', 'sans-serif'],
+                        'mono': ['SF Mono', 'Monaco', 'Consolas', 'monospace']
+                    },
+                    boxShadow: {
+                        'card': '0 2px 8px rgba(0,0,0,0.1)',
+                        'button-hover': '0 4px 12px rgba(255,107,53,0.3)',
+                        'modal': '0 8px 32px rgba(0,0,0,0.15)'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* 自定义样式补充 */
+        .photo-gallery {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+        }
+        
+        .photo-item {
+            aspect-ratio: 1;
+            overflow: hidden;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+        }
+        
+        .photo-item:hover {
+            transform: scale(1.02);
+        }
+        
+        .photo-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        /* 骨架屏动画 */
+        @keyframes skeleton-loading {
+            0% {
+                background-position: -200px 0;
+            }
+            100% {
+                background-position: calc(200px + 100%) 0;
+            }
+        }
+        
+        .skeleton {
+            background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+            background-size: 200px 100%;
+            animation: skeleton-loading 1.5s infinite;
+        }
+        
+        /* 渐变背景 */
+        .gradient-bg {
+            background: linear-gradient(135deg, #FF6B35 0%, #FF4500 100%);
+        }
+        
+        /* 微妙动效 */
+        .smooth-transition {
+            transition: all 0.25s cubic-bezier(0.4, 0.0, 0.2, 1);
+        }
+        
+        /* 删除确认对话框样式 */
+        .modal-backdrop {
+            backdrop-filter: blur(4px);
+        }
+    </style>
+</head>
+<body class="font-system bg-light-gray min-h-screen">
+    <!-- 顶部导航栏 -->
+    <header class="fixed top-0 left-0 right-0 z-50 bg-white/90 backdrop-blur-sm border-b border-gray-100">
+        <div class="flex items-center justify-between px-4 py-3 h-12">
+            <!-- 返回按钮 -->
+            <button type="button" class="flex items-center justify-center w-10 h-10 rounded-full hover:bg-gray-100 smooth-transition" id="backButton">
+                <svg class="w-5 h-5 text-text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                </svg>
+            </button>
+            
+            <!-- 操作按钮组 -->
+            <div class="flex items-center space-x-2">
+                <!-- 编辑按钮 -->
+                <button type="button" class="flex items-center justify-center w-10 h-10 rounded-full hover:bg-gray-100 smooth-transition" id="editButton">
+                    <svg class="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                    </svg>
+                </button>
+                
+                <!-- 删除按钮 -->
+                <button type="button" class="flex items-center justify-center w-10 h-10 rounded-full hover:bg-red-50 smooth-transition" id="deleteButton">
+                    <svg class="w-5 h-5 text-error" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主内容区 -->
+    <main class="pt-12 pb-4">
+        <!-- 核心信息区 -->
+        <section class="gradient-bg text-white px-4 py-8">
+            <div class="text-center">
+                <!-- 打卡日期 -->
+                <h1 class="text-2xl font-semibold mb-2" id="workoutDate">
+                    2024年12月19日
+                </h1>
+                
+                <!-- 运动类型标签 -->
+                <div class="inline-flex items-center px-4 py-2 bg-white/20 rounded-full mb-6">
+                    <span class="text-sm font-medium" id="workoutType">力量训练</span>
+                </div>
+                
+                <!-- 运动时长卡片 -->
+                <div class="bg-white/10 backdrop-blur-sm rounded-xl p-4 max-w-xs mx-auto">
+                    <div class="flex items-center justify-center space-x-2 mb-1">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        <span class="text-sm opacity-90">运动时长</span>
+                    </div>
+                    <div class="text-3xl font-bold font-mono" id="durationCard">45</div>
+                    <div class="text-sm opacity-75">分钟</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 详细内容区 -->
+        <div class="px-4 -mt-4 space-y-4">
+            <!-- 运动内容区域 -->
+            <section class="bg-white rounded-xl shadow-card p-5">
+                <h2 class="text-lg font-semibold text-text-primary mb-4 flex items-center">
+                    <svg class="w-5 h-5 mr-2 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                    </svg>
+                    运动内容
+                </h2>
+                <div class="text-text-primary leading-relaxed" id="contentText">
+                    今天进行了全身力量训练，主要包括：<br><br>
+                    • 深蹲 4组 x 12次<br>
+                    • 卧推 4组 x 10次<br>
+                    • 硬拉 3组 x 8次<br>
+                    • 引体向上 3组 x 6次<br>
+                    • 平板支撑 3组 x 60秒<br><br>
+                    整体训练强度中等，感觉状态不错，各个动作都完成得比较标准。
+                </div>
+            </section>
+
+            <!-- 心得备注区域 -->
+            <section class="bg-white rounded-xl shadow-card p-5">
+                <h2 class="text-lg font-semibold text-text-primary mb-4 flex items-center">
+                    <svg class="w-5 h-5 mr-2 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"></path>
+                    </svg>
+                    心得备注
+                </h2>
+                <div class="text-text-secondary leading-relaxed" id="notesText">
+                    今天的训练让我感觉很充实！深蹲的重量比上次增加了5kg，虽然最后一组有点吃力，但还是坚持完成了。卧推的动作控制得更好了，下降和推起都很稳定。<br><br>
+                    下次训练计划增加一些有氧运动，平衡一下训练内容。继续加油！💪
+                </div>
+            </section>
+
+            <!-- 运动照片区域 -->
+            <section class="bg-white rounded-xl shadow-card p-5">
+                <h2 class="text-lg font-semibold text-text-primary mb-4 flex items-center">
+                    <svg class="w-5 h-5 mr-2 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                    </svg>
+                    运动照片
+                </h2>
+                <div class="photo-gallery" id="photoGallery">
+                    <div class="photo-item">
+                        <img src="https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=400&q=80" alt="健身照片1" />
+                    </div>
+                    <div class="photo-item">
+                        <img src="https://images.unsplash.com/photo-1583500178690-f7fd39d8ba5a?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=400&q=80" alt="健身照片2" />
+                    </div>
+                    <div class="photo-item">
+                        <img src="https://images.unsplash.com/photo-1534438327276-14e5300c3a48?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=400&q=80" alt="健身照片3" />
+                    </div>
+                    <div class="photo-item">
+                        <img src="https://images.unsplash.com/photo-1517836357463-d25dfeac3438?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=400&q=80" alt="健身照片4" />
+                    </div>
+                </div>
+            </section>
+
+            <!-- 底部信息区 -->
+            <div class="text-center py-4">
+                <span class="text-sm text-text-light" id="timestampInfo">
+                    创建于 2024年12月19日 14:30
+                </span>
+            </div>
+        </div>
+    </main>
+
+    <!-- 删除确认对话框 -->
+    <div class="fixed inset-0 z-50 hidden items-center justify-center modal-backdrop bg-black/50" id="deleteModal">
+        <div class="bg-white rounded-2xl shadow-modal mx-4 w-full max-w-sm">
+            <div class="p-6 text-center">
+                <div class="w-16 h-16 mx-auto mb-4 bg-red-100 rounded-full flex items-center justify-center">
+                    <svg class="w-8 h-8 text-error" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
+                    </svg>
+                </div>
+                <h3 class="text-lg font-semibold text-text-primary mb-2">确认删除</h3>
+                <p class="text-text-secondary mb-6">确定要删除这条打卡记录吗？<br>此操作无法撤销。</p>
+                <div class="flex space-x-3">
+                    <button type="button" class="flex-1 px-4 py-2 bg-gray-100 text-text-primary rounded-lg font-medium hover:bg-gray-200 smooth-transition" id="cancelDelete">
+                        取消
+                    </button>
+                    <button type="button" class="flex-1 px-4 py-2 bg-error text-white rounded-lg font-medium hover:bg-red-600 smooth-transition" id="confirmDelete">
+                        确定删除
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 图片查看器 -->
+    <div class="fixed inset-0 z-50 hidden items-center justify-center bg-black/90" id="imageViewer">
+        <div class="relative w-full h-full flex items-center justify-center p-4">
+            <button type="button" class="absolute top-4 right-4 w-10 h-10 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center text-white hover:bg-white/30 smooth-transition" id="closeViewer">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+            </button>
+            <img src="" alt="查看图片" class="max-w-full max-h-full object-contain rounded-lg" id="viewerImage" />
+        </div>
+    </div>
+
+    <script>
+        // 基础交互功能（仅用于原型展示）
+        document.addEventListener('DOMContentLoaded', function() {
+            const deleteButton = document.getElementById('deleteButton');
+            const deleteModal = document.getElementById('deleteModal');
+            const cancelDelete = document.getElementById('cancelDelete');
+            const confirmDelete = document.getElementById('confirmDelete');
+            const backButton = document.getElementById('backButton');
+            const editButton = document.getElementById('editButton');
+            
+            const photoItems = document.querySelectorAll('.photo-item img');
+            const imageViewer = document.getElementById('imageViewer');
+            const viewerImage = document.getElementById('viewerImage');
+            const closeViewer = document.getElementById('closeViewer');
+
+            // 删除确认对话框
+            deleteButton.addEventListener('click', function() {
+                deleteModal.classList.remove('hidden');
+                deleteModal.classList.add('flex');
+            });
+
+            cancelDelete.addEventListener('click', function() {
+                deleteModal.classList.add('hidden');
+                deleteModal.classList.remove('flex');
+            });
+
+            confirmDelete.addEventListener('click', function() {
+                // 模拟删除操作
+                alert('删除成功！（这是原型演示）');
+                deleteModal.classList.add('hidden');
+                deleteModal.classList.remove('flex');
+            });
+
+            // 返回按钮
+            backButton.addEventListener('click', function() {
+                alert('返回历史记录页（这是原型演示）');
+            });
+
+            // 编辑按钮
+            editButton.addEventListener('click', function() {
+                alert('进入编辑模式（这是原型演示）');
+            });
+
+            // 图片查看器
+            photoItems.forEach(function(img) {
+                img.addEventListener('click', function() {
+                    viewerImage.src = this.src;
+                    imageViewer.classList.remove('hidden');
+                    imageViewer.classList.add('flex');
+                });
+            });
+
+            closeViewer.addEventListener('click', function() {
+                imageViewer.classList.add('hidden');
+                imageViewer.classList.remove('flex');
+            });
+
+            // 点击背景关闭查看器
+            imageViewer.addEventListener('click', function(e) {
+                if (e.target === this) {
+                    this.classList.add('hidden');
+                    this.classList.remove('flex');
+                }
+            });
+
+            // 点击背景关闭删除对话框
+            deleteModal.addEventListener('click', function(e) {
+                if (e.target === this) {
+                    this.classList.add('hidden');
+                    this.classList.remove('flex');
+                }
+            });
+        });
+    </script>
+</body>
+</html>

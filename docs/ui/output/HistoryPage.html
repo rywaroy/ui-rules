@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>历史记录页</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'primary': '#FF6B35',
+                        'secondary': '#FFE5DC',
+                        'accent': '#FF4500',
+                        'background': '#FFFFFF',
+                        'text-primary': '#333333',
+                        'success': '#4CAF50',
+                        'warning': '#FF9800',
+                        'error': '#F44336',
+                        'light-gray': '#F5F5F5',
+                        'medium-gray': '#999999',
+                        'dark-gray': '#666666'
+                    },
+                    fontFamily: {
+                        'sans': ['-apple-system', 'BlinkMacSystemFont', 'PingFang SC', 'Helvetica Neue', 'sans-serif'],
+                        'mono': ['SF Mono', 'Monaco', 'Consolas', 'monospace']
+                    },
+                    animation: {
+                        'bounce-gentle': 'bounce 1s infinite',
+                        'pulse-loading': 'pulse 1.5s ease-in-out infinite',
+                        'fade-in': 'fadeIn 0.3s ease-in-out',
+                        'slide-up': 'slideUp 0.3s ease-out'
+                    },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' }
+                        },
+                        slideUp: {
+                            '0%': { transform: 'translateY(20px)', opacity: '0' },
+                            '100%': { transform: 'translateY(0)', opacity: '1' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* 自定义CSS补充 */
+        .gradient-primary {
+            background: linear-gradient(135deg, #FF6B35 0%, #FF4500 100%);
+        }
+        
+        .tab-active {
+            background: linear-gradient(135deg, #FF6B35 0%, #FF4500 100%);
+            color: white;
+            transform: scale(1.02);
+        }
+        
+        .history-card {
+            transition: all 0.2s ease-in-out;
+        }
+        
+        .history-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+        }
+        
+        .history-card:active {
+            transform: scale(0.98);
+        }
+        
+        .skeleton {
+            background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+            background-size: 200% 100%;
+            animation: loading 1.5s infinite;
+        }
+        
+        @keyframes loading {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+        
+        .badge-strength { background-color: #FF6B35; }
+        .badge-cardio { background-color: #4CAF50; }
+        .badge-yoga { background-color: #9C27B0; }
+        .badge-stretch { background-color: #2196F3; }
+        
+        .image-preview {
+            width: 48px;
+            height: 48px;
+            border-radius: 4px;
+            object-fit: cover;
+        }
+        
+        /* 安全区域适配 */
+        .safe-area-top {
+            padding-top: env(safe-area-inset-top);
+        }
+        
+        .safe-area-bottom {
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+        
+        .load-more-btn {
+            transition: all 0.2s ease-in-out;
+        }
+        
+        .load-more-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(255, 107, 53, 0.3);
+        }
+    </style>
+</head>
+<body class="bg-light-gray font-sans text-text-primary min-h-screen">
+    <!-- 顶部状态栏占位 -->
+    <div class="safe-area-top bg-background"></div>
+    
+    <!-- 主内容区域 -->
+    <div class="flex-1 px-4 py-6 pb-20">
+        <!-- 页面标题 -->
+        <div class="bg-background rounded-xl shadow-md p-4 mb-4">
+            <h1 class="text-2xl font-semibold text-primary text-center">
+                健身记录
+            </h1>
+        </div>
+
+        <!-- 筛选标签 -->
+        <div class="bg-background rounded-xl shadow-md p-4 mb-4">
+            <div class="flex space-x-2">
+                <button id="filterAll" class="filter-tab flex-1 py-2 px-4 rounded-lg text-center font-medium transition-all duration-200 tab-active">
+                    全部
+                </button>
+                <button id="filterWeek" class="filter-tab flex-1 py-2 px-4 rounded-lg text-center font-medium transition-all duration-200 border border-primary text-primary hover:bg-primary hover:text-white">
+                    本周
+                </button>
+                <button id="filterMonth" class="filter-tab flex-1 py-2 px-4 rounded-lg text-center font-medium transition-all duration-200 border border-primary text-primary hover:bg-primary hover:text-white">
+                    本月
+                </button>
+            </div>
+        </div>
+
+        <!-- 历史记录列表容器 -->
+        <div id="historyContainer">
+            <!-- 加载状态 (默认隐藏) -->
+            <div id="loadingState" class="space-y-4 hidden">
+                <div class="bg-background rounded-xl shadow-md p-4">
+                    <div class="flex justify-between items-start mb-3">
+                        <div class="skeleton h-5 w-24 rounded"></div>
+                        <div class="skeleton h-6 w-16 rounded-full"></div>
+                    </div>
+                    <div class="skeleton h-4 w-full rounded mb-2"></div>
+                    <div class="skeleton h-4 w-3/4 rounded mb-3"></div>
+                    <div class="flex justify-between items-center">
+                        <div class="skeleton h-4 w-20 rounded"></div>
+                        <div class="flex space-x-1">
+                            <div class="skeleton h-12 w-12 rounded"></div>
+                            <div class="skeleton h-12 w-12 rounded"></div>
+                            <div class="skeleton h-12 w-12 rounded"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-background rounded-xl shadow-md p-4">
+                    <div class="flex justify-between items-start mb-3">
+                        <div class="skeleton h-5 w-24 rounded"></div>
+                        <div class="skeleton h-6 w-16 rounded-full"></div>
+                    </div>
+                    <div class="skeleton h-4 w-full rounded mb-2"></div>
+                    <div class="skeleton h-4 w-2/3 rounded mb-3"></div>
+                    <div class="flex justify-between items-center">
+                        <div class="skeleton h-4 w-20 rounded"></div>
+                        <div class="flex space-x-1">
+                            <div class="skeleton h-12 w-12 rounded"></div>
+                            <div class="skeleton h-12 w-12 rounded"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 历史记录列表 -->
+            <div id="historyList" class="space-y-4">
+                <!-- 示例历史记录卡片 1 -->
+                <div class="history-card bg-background rounded-xl shadow-md p-4 cursor-pointer" onclick="goToDetail('1')">
+                    <div class="flex justify-between items-start mb-3">
+                        <div class="text-lg font-semibold text-text-primary">
+                            2024年12月19日
+                        </div>
+                        <span class="badge-strength text-white text-sm px-3 py-1 rounded-full font-medium">
+                            力量训练
+                        </span>
+                    </div>
+                    <div class="text-text-primary mb-3">
+                        <p class="line-clamp-2">
+                            今天进行了全身力量训练，包括卧推、深蹲、硬拉等复合动作。感觉状态很好，重量比上次增加了5kg。
+                        </p>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-medium-gray text-sm">
+                            运动时长：90分钟
+                        </span>
+                        <div class="flex space-x-1">
+                            <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' fill='%23FF6B35' rx='4'/%3E%3Ctext x='24' y='30' font-family='Arial' font-size='20' fill='white' text-anchor='middle'%3E💪%3C/text%3E%3C/svg%3E" alt="运动照片" class="image-preview">
+                            <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' fill='%234CAF50' rx='4'/%3E%3Ctext x='24' y='30' font-family='Arial' font-size='20' fill='white' text-anchor='middle'%3E🏋️%3C/text%3E%3C/svg%3E" alt="运动照片" class="image-preview">
+                            <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' fill='%232196F3' rx='4'/%3E%3Ctext x='24' y='30' font-family='Arial' font-size='20' fill='white' text-anchor='middle'%3E✨%3C/text%3E%3C/svg%3E" alt="运动照片" class="image-preview">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 示例历史记录卡片 2 -->
+                <div class="history-card bg-background rounded-xl shadow-md p-4 cursor-pointer" onclick="goToDetail('2')">
+                    <div class="flex justify-between items-start mb-3">
+                        <div class="text-lg font-semibold text-text-primary">
+                            2024年12月18日
+                        </div>
+                        <span class="badge-cardio text-white text-sm px-3 py-1 rounded-full font-medium">
+                            有氧运动
+                        </span>
+                    </div>
+                    <div class="text-text-primary mb-3">
+                        <p class="line-clamp-2">
+                            晨跑5公里，用时25分钟。天气很好，跑步过程中感觉很轻松，心率保持在有氧区间。
+                        </p>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-medium-gray text-sm">
+                            运动时长：45分钟
+                        </span>
+                        <div class="flex space-x-1">
+                            <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' fill='%234CAF50' rx='4'/%3E%3Ctext x='24' y='30' font-family='Arial' font-size='20' fill='white' text-anchor='middle'%3E🏃%3C/text%3E%3C/svg%3E" alt="运动照片" class="image-preview">
+                            <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' fill='%23FF9800' rx='4'/%3E%3Ctext x='24' y='30' font-family='Arial' font-size='20' fill='white' text-anchor='middle'%3E🌅%3C/text%3E%3C/svg%3E" alt="运动照片" class="image-preview">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 示例历史记录卡片 3 -->
+                <div class="history-card bg-background rounded-xl shadow-md p-4 cursor-pointer" onclick="goToDetail('3')">
+                    <div class="flex justify-between items-start mb-3">
+                        <div class="text-lg font-semibold text-text-primary">
+                            2024年12月17日
+                        </div>
+                        <span class="badge-yoga text-white text-sm px-3 py-1 rounded-full font-medium">
+                            瑜伽
+                        </span>
+                    </div>
+                    <div class="text-text-primary mb-3">
+                        <p class="line-clamp-2">
+                            晚上进行了一小时的阴瑜伽练习，主要是拉伸和放松。感觉身心都得到了很好的放松。
+                        </p>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-medium-gray text-sm">
+                            运动时长：60分钟
+                        </span>
+                        <div class="flex space-x-1">
+                            <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' fill='%239C27B0' rx='4'/%3E%3Ctext x='24' y='30' font-family='Arial' font-size='20' fill='white' text-anchor='middle'%3E🧘%3C/text%3E%3C/svg%3E" alt="运动照片" class="image-preview">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 示例历史记录卡片 4 -->
+                <div class="history-card bg-background rounded-xl shadow-md p-4 cursor-pointer" onclick="goToDetail('4')">
+                    <div class="flex justify-between items-start mb-3">
+                        <div class="text-lg font-semibold text-text-primary">
+                            2024年12月16日
+                        </div>
+                        <span class="badge-stretch text-white text-sm px-3 py-1 rounded-full font-medium">
+                            拉伸
+                        </span>
+                    </div>
+                    <div class="text-text-primary mb-3">
+                        <p class="line-clamp-2">
+                            专门针对肩颈和腰背的拉伸训练，缓解了一周工作带来的疲劳感。
+                        </p>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-medium-gray text-sm">
+                            运动时长：30分钟
+                        </span>
+                        <div class="flex space-x-1">
+                            <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' fill='%232196F3' rx='4'/%3E%3Ctext x='24' y='30' font-family='Arial' font-size='20' fill='white' text-anchor='middle'%3E🤸%3C/text%3E%3C/svg%3E" alt="运动照片" class="image-preview">
+                            <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' fill='%23FF9800' rx='4'/%3E%3Ctext x='24' y='30' font-family='Arial' font-size='20' fill='white' text-anchor='middle'%3E💆%3C/text%3E%3C/svg%3E" alt="运动照片" class="image-preview">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 加载更多按钮 -->
+            <div id="loadMoreSection" class="mt-6 text-center">
+                <button id="loadMoreButton" class="load-more-btn border-2 border-primary text-primary py-3 px-8 rounded-lg font-medium hover:bg-primary hover:text-white transition-colors duration-200">
+                    <span id="loadMoreText">加载更多</span>
+                    <svg id="loadMoreSpinner" class="animate-spin -ml-1 mr-3 h-5 w-5 text-primary hidden inline" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- 空状态 (默认隐藏) -->
+            <div id="emptyState" class="text-center py-12 hidden">
+                <div class="bg-background rounded-xl shadow-md p-8">
+                    <div class="w-24 h-24 bg-secondary rounded-full flex items-center justify-center mx-auto mb-4">
+                        <svg class="w-12 h-12 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                        </svg>
+                    </div>
+                    <h3 class="text-xl font-semibold text-text-primary mb-2">还没有打卡记录</h3>
+                    <p class="text-medium-gray mb-6">快去完成第一次健身打卡吧！</p>
+                    <button type="button" class="gradient-primary text-white py-3 px-6 rounded-lg font-medium hover:shadow-lg transition-all duration-200 transform hover:scale-105">
+                        开始打卡
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 底部导航栏 -->
+    <div class="fixed bottom-0 left-0 right-0 bg-background border-t border-gray-200 safe-area-bottom">
+        <div class="flex justify-around py-2 px-4" style="height: 64px;">
+            <div class="flex flex-col items-center justify-center space-y-1">
+                <svg class="w-6 h-6 text-medium-gray" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
+                </svg>
+                <span class="text-xs text-medium-gray">首页</span>
+            </div>
+            <div class="flex flex-col items-center justify-center space-y-1">
+                <svg class="w-6 h-6 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                <span class="text-xs text-primary font-medium">历史</span>
+            </div>
+            <div class="flex flex-col items-center justify-center space-y-1">
+                <svg class="w-6 h-6 text-medium-gray" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                </svg>
+                <span class="text-xs text-medium-gray">统计</span>
+            </div>
+            <div class="flex flex-col items-center justify-center space-y-1">
+                <svg class="w-6 h-6 text-medium-gray" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                </svg>
+                <span class="text-xs text-medium-gray">我的</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 页面交互逻辑
+        document.addEventListener('DOMContentLoaded', function() {
+            const filterTabs = document.querySelectorAll('.filter-tab');
+            const loadMoreButton = document.getElementById('loadMoreButton');
+            const loadMoreText = document.getElementById('loadMoreText');
+            const loadMoreSpinner = document.getElementById('loadMoreSpinner');
+            const historyList = document.getElementById('historyList');
+            const loadingState = document.getElementById('loadingState');
+            const emptyState = document.getElementById('emptyState');
+            
+            let currentFilter = 'all';
+            let isLoading = false;
+            
+            // 筛选标签切换
+            filterTabs.forEach(tab => {
+                tab.addEventListener('click', function() {
+                    // 移除所有活跃状态
+                    filterTabs.forEach(t => {
+                        t.classList.remove('tab-active');
+                        t.classList.add('border', 'border-primary', 'text-primary', 'hover:bg-primary', 'hover:text-white');
+                    });
+                    
+                    // 设置当前活跃状态
+                    this.classList.add('tab-active');
+                    this.classList.remove('border', 'border-primary', 'text-primary', 'hover:bg-primary', 'hover:text-white');
+                    
+                    // 模拟筛选数据
+                    const filterId = this.id;
+                    if (filterId === 'filterAll') {
+                        currentFilter = 'all';
+                    } else if (filterId === 'filterWeek') {
+                        currentFilter = 'week';
+                    } else if (filterId === 'filterMonth') {
+                        currentFilter = 'month';
+                    }
+                    
+                    // 显示加载状态
+                    showLoadingState();
+                    
+                    // 模拟数据加载
+                    setTimeout(() => {
+                        hideLoadingState();
+                        // 这里可以根据筛选条件显示不同的数据
+                        console.log('筛选条件:', currentFilter);
+                    }, 1000);
+                });
+            });
+            
+            // 加载更多功能
+            loadMoreButton.addEventListener('click', function() {
+                if (isLoading) return;
+                
+                isLoading = true;
+                loadMoreText.textContent = '加载中...';
+                loadMoreSpinner.classList.remove('hidden');
+                loadMoreButton.disabled = true;
+                
+                // 模拟加载更多数据
+                setTimeout(() => {
+                    // 这里可以添加新的历史记录卡片
+                    const newCard = createHistoryCard({
+                        date: '2024年12月15日',
+                        type: 'strength',
+                        typeName: '力量训练',
+                        content: '新加载的历史记录内容...',
+                        duration: '45分钟',
+                        photos: 1
+                    });
+                    
+                    historyList.appendChild(newCard);
+                    
+                    // 重置按钮状态
+                    isLoading = false;
+                    loadMoreText.textContent = '加载更多';
+                    loadMoreSpinner.classList.add('hidden');
+                    loadMoreButton.disabled = false;
+                }, 2000);
+            });
+            
+            // 显示加载状态
+            function showLoadingState() {
+                loadingState.classList.remove('hidden');
+                historyList.classList.add('hidden');
+                document.getElementById('loadMoreSection').classList.add('hidden');
+            }
+            
+            // 隐藏加载状态
+            function hideLoadingState() {
+                loadingState.classList.add('hidden');
+                historyList.classList.remove('hidden');
+                document.getElementById('loadMoreSection').classList.remove('hidden');
+            }
+            
+            // 显示空状态
+            function showEmptyState() {
+                emptyState.classList.remove('hidden');
+                historyList.classList.add('hidden');
+                document.getElementById('loadMoreSection').classList.add('hidden');
+            }
+            
+            // 创建历史记录卡片
+            function createHistoryCard(data) {
+                const card = document.createElement('div');
+                card.className = 'history-card bg-background rounded-xl shadow-md p-4 cursor-pointer animate-slide-up';
+                card.onclick = () => goToDetail(Date.now());
+                
+                const badgeClass = `badge-${data.type}`;
+                
+                card.innerHTML = `
+                    <div class="flex justify-between items-start mb-3">
+                        <div class="text-lg font-semibold text-text-primary">
+                            ${data.date}
+                        </div>
+                        <span class="${badgeClass} text-white text-sm px-3 py-1 rounded-full font-medium">
+                            ${data.typeName}
+                        </span>
+                    </div>
+                    <div class="text-text-primary mb-3">
+                        <p class="line-clamp-2">
+                            ${data.content}
+                        </p>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-medium-gray text-sm">
+                            运动时长：${data.duration}
+                        </span>
+                        <div class="flex space-x-1">
+                            ${Array(data.photos).fill().map((_, i) => 
+                                `<img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' fill='%23FF6B35' rx='4'/%3E%3Ctext x='24' y='30' font-family='Arial' font-size='20' fill='white' text-anchor='middle'%3E📷%3C/text%3E%3C/svg%3E" alt="运动照片" class="image-preview">`
+                            ).join('')}
+                        </div>
+                    </div>
+                `;
+                
+                return card;
+            }
+            
+            // 下拉刷新功能（简化版）
+            let startY = 0;
+            let currentY = 0;
+            let isPulling = false;
+            
+            document.addEventListener('touchstart', function(e) {
+                if (window.scrollY === 0) {
+                    startY = e.touches[0].clientY;
+                    isPulling = true;
+                }
+            });
+            
+            document.addEventListener('touchmove', function(e) {
+                if (!isPulling) return;
+                
+                currentY = e.touches[0].clientY;
+                const pullDistance = currentY - startY;
+                
+                if (pullDistance > 100) {
+                    // 触发刷新
+                    isPulling = false;
+                    showLoadingState();
+                    setTimeout(() => {
+                        hideLoadingState();
+                        // 模拟刷新数据
+                        console.log('数据已刷新');
+                    }, 1500);
+                }
+            });
+            
+            document.addEventListener('touchend', function() {
+                isPulling = false;
+            });
+        });
+        
+        // 跳转到详情页
+        function goToDetail(id) {
+            console.log('跳转到详情页:', id);
+            // 这里可以实现页面跳转逻辑
+            // 模拟页面切换动画
+            const card = event.currentTarget;
+            card.style.transform = 'scale(0.95)';
+            setTimeout(() => {
+                card.style.transform = '';
+                alert(`跳转到打卡详情页 ID: ${id}`);
+            }, 150);
+        }
+        
+        // 模拟不同状态切换的调试函数（可在控制台调用）
+        function simulateEmptyState() {
+            document.getElementById('emptyState').classList.remove('hidden');
+            document.getElementById('historyList').classList.add('hidden');
+            document.getElementById('loadMoreSection').classList.add('hidden');
+        }
+        
+        function simulateLoadedState() {
+            document.getElementById('emptyState').classList.add('hidden');
+            document.getElementById('historyList').classList.remove('hidden');
+            document.getElementById('loadMoreSection').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>

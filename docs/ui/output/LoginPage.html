@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>登录/注册页 - 健身打卡</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'primary': '#FF6B35',
+                        'secondary': '#FFE5DC',
+                        'accent': '#FF4500',
+                        'background': '#FFFFFF',
+                        'text-primary': '#333333',
+                        'success': '#4CAF50',
+                        'warning': '#FF9800',
+                        'error': '#F44336',
+                        'light-gray': '#F5F5F5',
+                        'medium-gray': '#999999',
+                        'dark-gray': '#666666'
+                    },
+                    fontFamily: {
+                        'sans': ['-apple-system', 'BlinkMacSystemFont', 'PingFang SC', 'Helvetica Neue', 'sans-serif'],
+                        'mono': ['SF Mono', 'Monaco', 'Consolas', 'monospace']
+                    },
+                    boxShadow: {
+                        'card': '0 2px 8px rgba(0,0,0,0.1)',
+                        'button-hover': '0 4px 12px rgba(255,107,53,0.3)',
+                        'modal': '0 8px 32px rgba(0,0,0,0.15)'
+                    },
+                    animation: {
+                        'pulse-soft': 'pulse 2s cubic-bezier(0.4, 0, 0.2, 1) infinite',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* 自定义CSS - 无法用Tailwind实现的样式 */
+        .gradient-primary {
+            background: linear-gradient(135deg, #FF6B35 0%, #FF4500 100%);
+        }
+        
+        .countdown-button {
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .countdown-button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            transition: left 0.5s ease;
+        }
+        
+        .countdown-button:hover::before {
+            left: 100%;
+        }
+        
+        /* 输入框聚焦效果 */
+        .input-focus:focus {
+            box-shadow: 0 0 0 3px rgba(255, 107, 53, 0.1);
+        }
+        
+        /* 加载动画 */
+        .loading-spinner {
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top: 2px solid white;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* 错误状态样式 */
+        .error-state {
+            border-color: #F44336 !important;
+            background-color: rgba(244, 67, 54, 0.05);
+        }
+        
+        /* 成功状态动画 */
+        .success-bounce {
+            animation: bounce 0.6s ease-in-out;
+        }
+        
+        @keyframes bounce {
+            0%, 20%, 53%, 80%, 100% {
+                transform: translate3d(0,0,0);
+            }
+            40%, 43% {
+                transform: translate3d(0,-8px,0);
+            }
+            70% {
+                transform: translate3d(0,-4px,0);
+            }
+            90% {
+                transform: translate3d(0,-2px,0);
+            }
+        }
+    </style>
+</head>
+<body class="bg-light-gray min-h-screen font-sans">
+    <!-- 页面外壳：顶部状态栏 + 主内容区 -->
+    <div class="flex flex-col min-h-screen">
+        <!-- 顶部状态栏区域 (安全区域) -->
+        <div class="h-12 bg-background"></div>
+        
+        <!-- 主内容区 -->
+        <main class="flex-1 flex items-center justify-center px-4 py-8">
+            <!-- 登录卡片容器 -->
+            <div class="w-full max-w-sm bg-background rounded-xl shadow-card p-6">
+                <!-- Logo/标题区域 -->
+                <div class="text-center mb-8">
+                    <div class="w-16 h-16 text-primary bg-gradient-primary rounded-full mx-auto mb-4 flex items-center justify-center">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                        </svg>
+                    </div>
+                    <h1 class="text-2xl font-semibold text-text-primary mb-2">健身打卡</h1>
+                    <p class="text-medium-gray text-sm">开启你的健身之旅</p>
+                </div>
+                
+                <!-- 表单区域 -->
+                <form class="space-y-4" id="loginForm">
+                    <!-- 手机号输入框 -->
+                    <div>
+                        <label for="phoneInput" class="block text-sm font-medium text-text-primary mb-2">
+                            手机号码
+                        </label>
+                        <input 
+                            type="tel" 
+                            id="phoneInput"
+                            name="phone"
+                            placeholder="请输入手机号" 
+                            maxlength="11"
+                            class="w-full px-4 py-3 border border-gray-300 rounded-md input-focus focus:outline-none focus:border-primary transition-all duration-250 text-text-primary placeholder-medium-gray"
+                        />
+                    </div>
+                    
+                    <!-- 验证码输入框与获取验证码按钮组合 -->
+                    <div>
+                        <label for="codeInput" class="block text-sm font-medium text-text-primary mb-2">
+                            验证码
+                        </label>
+                        <div class="flex space-x-3">
+                            <input 
+                                type="text" 
+                                id="codeInput"
+                                name="code"
+                                placeholder="请输入验证码" 
+                                maxlength="6"
+                                class="flex-1 px-4 py-3 border border-gray-300 rounded-md input-focus focus:outline-none focus:border-primary transition-all duration-250 text-text-primary placeholder-medium-gray"
+                            />
+                            <button 
+                                type="button" 
+                                id="sendCodeButton"
+                                class="px-4 py-3 bg-secondary text-primary border border-primary rounded-md font-medium hover:bg-primary hover:text-white transition-all duration-250 whitespace-nowrap countdown-button focus:outline-none focus:ring-2 focus:ring-primary focus:ring-opacity-50"
+                            >
+                                获取验证码
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- 错误提示区域 -->
+                    <div id="errorMessage" class="hidden">
+                        <div class="flex items-center space-x-2 text-error text-sm bg-red-50 border border-red-200 rounded-md p-3">
+                            <svg class="w-4 h-4 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/>
+                            </svg>
+                            <span id="errorText">请输入正确的手机号</span>
+                        </div>
+                    </div>
+                    
+                    <!-- 登录按钮 -->
+                    <button 
+                        type="button" 
+                        id="loginButton"
+                        class="w-full py-4 gradient-primary text-white font-semibold rounded-lg shadow-md hover:shadow-button-hover focus:outline-none focus:ring-2 focus:ring-primary focus:ring-opacity-50 active:scale-98 transition-all duration-250 flex items-center justify-center space-x-2"
+                    >
+                        <span id="loginButtonText">登录/注册</span>
+                        <div id="loginSpinner" class="loading-spinner hidden"></div>
+                    </button>
+                </form>
+                
+                <!-- 用户协议文字 -->
+                <div class="mt-6 text-center">
+                    <p class="text-xs text-medium-gray">
+                        点击登录即表示同意
+                        <a href="#" class="text-primary hover:text-accent transition-colors duration-250">《用户协议》</a>
+                        和
+                        <a href="#" class="text-primary hover:text-accent transition-colors duration-250">《隐私政策》</a>
+                    </p>
+                </div>
+            </div>
+        </main>
+        
+        <!-- 成功提示浮层 -->
+        <div id="successToast" class="fixed top-20 left-1/2 transform -translate-x-1/2 bg-success text-white px-6 py-3 rounded-lg shadow-modal z-50 hidden">
+            <div class="flex items-center space-x-2">
+                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                </svg>
+                <span>登录成功！</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 仅用于视觉演示的交互逻辑 - 不包含实际API调用
+        document.addEventListener('DOMContentLoaded', function() {
+            const phoneInput = document.getElementById('phoneInput');
+            const codeInput = document.getElementById('codeInput');
+            const sendCodeButton = document.getElementById('sendCodeButton');
+            const loginButton = document.getElementById('loginButton');
+            const loginButtonText = document.getElementById('loginButtonText');
+            const loginSpinner = document.getElementById('loginSpinner');
+            const errorMessage = document.getElementById('errorMessage');
+            const errorText = document.getElementById('errorText');
+            const successToast = document.getElementById('successToast');
+            
+            let countdownTimer = null;
+            let countdownSeconds = 60;
+            
+            // 手机号格式验证
+            function validatePhone(phone) {
+                return /^1[3-9]\d{9}$/.test(phone);
+            }
+            
+            // 验证码格式验证
+            function validateCode(code) {
+                return /^\d{6}$/.test(code);
+            }
+            
+            // 显示错误信息
+            function showError(message) {
+                errorText.textContent = message;
+                errorMessage.classList.remove('hidden');
+                phoneInput.classList.add('error-state');
+                codeInput.classList.add('error-state');
+            }
+            
+            // 隐藏错误信息
+            function hideError() {
+                errorMessage.classList.add('hidden');
+                phoneInput.classList.remove('error-state');
+                codeInput.classList.remove('error-state');
+            }
+            
+            // 输入框输入时清除错误状态
+            phoneInput.addEventListener('input', hideError);
+            codeInput.addEventListener('input', hideError);
+            
+            // 发送验证码按钮点击
+            sendCodeButton.addEventListener('click', function() {
+                const phone = phoneInput.value.trim();
+                
+                if (!validatePhone(phone)) {
+                    showError('请输入正确的手机号格式');
+                    return;
+                }
+                
+                hideError();
+                startCountdown();
+            });
+            
+            // 开始倒计时
+            function startCountdown() {
+                sendCodeButton.disabled = true;
+                sendCodeButton.classList.add('opacity-50', 'cursor-not-allowed');
+                countdownSeconds = 60;
+                
+                countdownTimer = setInterval(function() {
+                    sendCodeButton.textContent = countdownSeconds + '秒后重试';
+                    countdownSeconds--;
+                    
+                    if (countdownSeconds < 0) {
+                        clearInterval(countdownTimer);
+                        sendCodeButton.disabled = false;
+                        sendCodeButton.classList.remove('opacity-50', 'cursor-not-allowed');
+                        sendCodeButton.textContent = '获取验证码';
+                    }
+                }, 1000);
+            }
+            
+            // 登录按钮点击
+            loginButton.addEventListener('click', function() {
+                const phone = phoneInput.value.trim();
+                const code = codeInput.value.trim();
+                
+                if (!validatePhone(phone)) {
+                    showError('请输入正确的手机号格式');
+                    return;
+                }
+                
+                if (!validateCode(code)) {
+                    showError('请输入6位数字验证码');
+                    return;
+                }
+                
+                hideError();
+                showLoading();
+                
+                // 模拟API请求延迟
+                setTimeout(function() {
+                    hideLoading();
+                    showSuccess();
+                }, 2000);
+            });
+            
+            // 显示加载状态
+            function showLoading() {
+                loginButton.disabled = true;
+                loginButton.classList.add('opacity-75', 'cursor-not-allowed');
+                loginButtonText.textContent = '登录中...';
+                loginSpinner.classList.remove('hidden');
+                phoneInput.disabled = true;
+                codeInput.disabled = true;
+                sendCodeButton.disabled = true;
+            }
+            
+            // 隐藏加载状态
+            function hideLoading() {
+                loginButton.disabled = false;
+                loginButton.classList.remove('opacity-75', 'cursor-not-allowed');
+                loginButtonText.textContent = '登录/注册';
+                loginSpinner.classList.add('hidden');
+                phoneInput.disabled = false;
+                codeInput.disabled = false;
+                sendCodeButton.disabled = false;
+            }
+            
+            // 显示成功提示
+            function showSuccess() {
+                successToast.classList.remove('hidden');
+                successToast.classList.add('success-bounce');
+                
+                setTimeout(function() {
+                    successToast.classList.add('hidden');
+                    successToast.classList.remove('success-bounce');
+                    // 在实际应用中，这里会进行页面跳转
+                    console.log('模拟跳转到首页');
+                }, 3000);
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+**场景**: {{ 场景描述 }}，UI design, UX, user interface.
+
+**艺术风格与氛围**: {{ 风格与氛围的详细描述 }}
+
+**色彩方案**: {{ 色彩方案的描述 }}
+
+**布局与核心元素**: {{ 布局与核心元素的概括描述 }}
+
+**材质与光影**: {{ 材质与光影的描述 }}
+
+**技术风格**: high resolution, 8K, hyper-detailed, clean typography, professional UI screenshot --ar 16:9 --v 6.0
