@@ -47,7 +47,7 @@ persona:
 # 所有命令都需要以 * 为前缀 (例如, *help)
 commands:
   - help: 显示可用命令列表
-  - analyze-page: 分析PRD，如果页面规格不存在则增量生成单个页面
+  - analyze-page <页面名称>: 根据 front-end-spec.md 和 prd.md 生成指定的单个页面规格
   - analyze-prd-all-page: 分析 docs/prd.md 文件，解析出所有页面、元素和功能，并为每个页面在 docs/ui/pages/ 目录下创建对应的 .md 文档
   - define-foundation: 根据PRD或用户输入，定义UI设计基础（应用类型、色板、字体等），并提供方案供用户选择
   - define-visual-style: 定义应用的整体视觉风格与美学
